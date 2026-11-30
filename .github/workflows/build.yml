@@ -1,3 +1,4 @@
+
 name: Build Saiyan Training APK
 
 on:
@@ -17,19 +18,33 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Extract project ZIP
+      - name: Install Gradle
         run: |
-          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
-          unzip "$ZIP" -d extracted
+          wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip gradle-8.9-bin.zip
+          echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
 
-      - name: Build APK
+      - name: Extract project
         run: |
-          PROJECT=$(find extracted -name settings.gradle | head -n 1 | xargs dirname)
+          mkdir extracted
+          unzip -o SaiyanTraining_v0.2_icon_complete.zip -d extracted
+
+      - name: Find project and build
+        run: |
+          PROJECT=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
+          echo "Project path: $PROJECT"
           gradle -p "$PROJECT" assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK=$(find extracted -name app-debug.apk | head -n 1)
+          test -n "$APK"
+          test -s "$APK"
+          ls -lh "$APK"
 
       - uses: actions/upload-artifact@v4
         with:
           name: SaiyanTraining-APK
           path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          
