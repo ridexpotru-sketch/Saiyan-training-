@@ -20,19 +20,23 @@ jobs:
 
       - name: Install Gradle
         run: |
-          wget https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          unzip gradle-8.9-bin.zip
+          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q gradle-8.9-bin.zip
           echo "$PWD/gradle-8.9/bin" >> "$GITHUB_PATH"
 
       - name: Extract project
         run: |
           mkdir extracted
-          unzip -o SaiyanTraining_v0.2_icon_complete.zip -d extracted
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          echo "ZIP found: $ZIP"
+          test -n "$ZIP"
+          unzip -o "$ZIP" -d extracted
 
       - name: Find project and build
         run: |
           PROJECT=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
           echo "Project path: $PROJECT"
+          test -n "$PROJECT"
           gradle -p "$PROJECT" assembleDebug
 
       - name: Verify APK
